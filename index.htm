@@ -197,10 +197,11 @@ main{padding:22px 0 80px}
 .pcard.c-nogame{border-left:3px solid var(--text3)}
 
 .chard{
-  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
-  padding:12px 14px 10px;background:rgba(255,255,255,0.015);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:11px 13px 11px;background:rgba(255,255,255,0.015);border-bottom:1px solid var(--border);
 }
-.pname{font-family:var(--display);font-size:1.1rem;letter-spacing:0.5px;line-height:1.1}
+.chard-inner{display:flex;gap:10px;align-items:center;flex:1;min-width:0}
+.pname{font-family:var(--display);font-size:1.1rem;letter-spacing:0.5px;line-height:1.15}
 .pmeta{font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .pbadge{display:inline-block;background:rgba(78,201,176,0.12);color:var(--teal);border-radius:3px;padding:1px 5px;font-size:0.58rem;font-weight:700;letter-spacing:0.5px}
 .rbadge{font-family:var(--display);font-size:0.8rem;letter-spacing:1px;padding:4px 10px;border-radius:3px;flex-shrink:0;white-space:nowrap}
@@ -208,6 +209,31 @@ main{padding:22px 0 80px}
 .r-sit  {background:rgba(239,68,68,0.12);color:var(--red)}
 .r-watch{background:rgba(249,115,22,0.12);color:var(--orange)}
 .r-nogame{background:rgba(74,85,104,0.15);color:var(--text3)}
+
+/* ====== PLAYER PHOTO ====== */
+.photo-wrap{
+  position:relative;flex-shrink:0;
+  width:62px;height:62px;border-radius:5px;
+  overflow:hidden;background:var(--surface);
+  border:1px solid var(--border2);
+}
+.photo-wrap img{
+  width:100%;height:100%;object-fit:cover;object-position:top center;
+  display:block;transition:opacity 0.3s;
+}
+.photo-wrap img.loading{opacity:0}
+.photo-wrap img.loaded{opacity:1}
+.photo-wrap img.errored{opacity:0}
+.photo-initials{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-size:1.35rem;letter-spacing:1px;
+  color:var(--text3);background:var(--surface);
+  transition:opacity 0.3s;
+}
+/* initials hidden when photo loads */
+.photo-wrap img.loaded ~ .photo-initials,
+.photo-wrap:has(img.loaded) .photo-initials { opacity:0; pointer-events:none; }
+
 
 .cbody{padding:12px 14px}
 
@@ -371,8 +397,8 @@ main{padding:22px 0 80px}
             </tr>
             <tr>
               <td>C</td><td><code>position</code></td><td class="opt">optional</td>
-              <td>Override display position (e.g. your fantasy slot). Hitter vs pitcher auto-detected from MLB API — only override for edge cases like 2-way players.</td>
-              <td class="ex">OF, 2B/SS, SP</td>
+              <td>All fantasy-eligible positions for this player, <strong>comma-separated</strong>. Used for display and start/sit analysis (multi-eligibility gives a flexibility bonus). Hitter vs. pitcher classification always comes from MLB API primary position.</td>
+              <td class="ex">1B, OF<br>2B, SS, OF<br>SP</td>
             </tr>
             <tr>
               <td>D</td><td><code>notes</code></td><td class="opt">optional</td>
@@ -388,7 +414,9 @@ main{padding:22px 0 80px}
           <code>592450,Mookie Betts,OF,</code><br>
           <code>660271,Juan Soto,OF,</code><br>
           <code>668939,Shohei Ohtani,DH,Watch for pitching days</code><br>
-          <code>605141,Paul Skenes,SP,</code><br><br>
+          <code>605141,Paul Skenes,SP,</code><br>
+          <code>682998,Elly De La Cruz,SS, 2B,"Eligible at 2B and SS"</code><br>
+          <code>807985,Jeremy Peña,SS, 2B,</code><br><br>
           <strong>APIs (all free — no key needed):</strong><br>
           • <strong>MLB Stats API</strong> — player profiles, season stats, schedules, probable pitchers, lineups<br>
           • <strong>Open-Meteo</strong> — 7-day weather forecast indexed by stadium coordinates<br>
@@ -723,27 +751,52 @@ async function fetchPitcherStats(id, season){
 // ================================================================
 const wxCache={};
 async function fetchWeather(venue, date){
-  if(wxCache[venue]!==undefined) return wxCache[venue];
+  const cacheKey=`${venue}::${date}`;
+  if(wxCache[cacheKey]!==undefined) return wxCache[cacheKey];
   const coords=VENUES[venue];
-  if(!coords){ log(`No coords for venue: "${venue}"`,'warn'); wxCache[venue]=null; return null; }
-  if(CONTROLLED.has(venue)){ wxCache[venue]='dome'; return 'dome'; }
-  try{
-    const url=`${METEO}/forecast?latitude=${coords[0]}&longitude=${coords[1]}`+
-      `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max,weathercode`+
-      `&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto&start_date=${date}&end_date=${date}`;
-    const data=await fetchJ(url,`Weather:${venue}`);
-    const d=data.daily;
-    if(!d?.temperature_2m_max?.length) throw new Error('No daily data');
-    const w={
-      maxTemp: Math.round(d.temperature_2m_max[0]),
-      minTemp: Math.round(d.temperature_2m_min[0]),
-      rain:    d.precipitation_probability_max[0]??0,
-      wind:    Math.round(d.windspeed_10m_max[0]??0),
-      code:    d.weathercode[0]??0,
-    };
-    log(`Weather@${venue}: ${w.maxTemp}°F, 🌧️${w.rain}%, 💨${w.wind}mph`,'data');
-    wxCache[venue]=w; return w;
-  }catch(e){ log(`Weather fail@${venue}: ${e.message}`,'warn'); wxCache[venue]=null; return null; }
+  if(!coords){ log(`No coords for venue: "${venue}" — weather unavailable`,'warn'); wxCache[cacheKey]=null; return null; }
+  if(CONTROLLED.has(venue)){ wxCache[cacheKey]='dome'; return 'dome'; }
+
+  // Open-Meteo field names updated in 2024 API: weather_code, wind_speed_10m_max
+  // For past dates use the archive endpoint; forecast endpoint for today/future
+  // precipitation_probability_max is forecast-only; archive uses precipitation_sum
+  const todayStr=today();
+  const baseParams=`latitude=${coords[0]}&longitude=${coords[1]}&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&start_date=${date}&end_date=${date}`;
+
+  const tryEndpoints = date < todayStr
+    ? [
+        `https://archive-api.open-meteo.com/v1/archive?${baseParams}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code`,
+        `https://api.open-meteo.com/v1/forecast?${baseParams}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,weather_code`,
+      ]
+    : [
+        `https://api.open-meteo.com/v1/forecast?${baseParams}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,weather_code`,
+        `https://archive-api.open-meteo.com/v1/archive?${baseParams}&daily=temperature_2m_max,temperature_2m_min,precipitation_sum,wind_speed_10m_max,weather_code`,
+      ];
+
+  for(const url of tryEndpoints){
+    try{
+      const data=await fetchJ(url, `Weather:${venue}`);
+      const d=data.daily;
+      if(!d?.temperature_2m_max?.length) throw new Error('No daily data');
+      // Derive rain chance: use probability if available, else estimate from precip_sum
+      const rainProb = d.precipitation_probability_max?.[0];
+      const precipSum = d.precipitation_sum?.[0]??0;
+      const rain = rainProb!=null ? Math.round(rainProb) : precipSum>0.5 ? Math.min(95,Math.round(precipSum*25)) : precipSum>0.1 ? 20 : 0;
+      const w={
+        maxTemp: Math.round(d.temperature_2m_max[0]??70),
+        minTemp: Math.round(d.temperature_2m_min[0]??55),
+        rain:    rain,
+        wind:    Math.round(d.wind_speed_10m_max?.[0]??0),
+        code:    d.weather_code?.[0]??0,
+      };
+      log(`Weather@${venue}: ${w.maxTemp}°F high, ${w.minTemp}°F low, rain:${w.rain}%, wind:${w.wind}mph`,'data');
+      wxCache[cacheKey]=w; return w;
+    }catch(e){
+      log(`Weather endpoint failed: ${e.message}`,'warn');
+    }
+  }
+  log(`All weather endpoints failed for "${venue}" on ${date}`,'warn');
+  wxCache[cacheKey]=null; return null;
 }
 
 function wxDesc(code){
@@ -765,6 +818,13 @@ function scoreHitter(player, game, weather, opp){
   let sc=50; const reasons=[];
   const s=player._stats||{};
   if(!game) return {sc:0,rec:'nogame',reasons:[{t:'neg',msg:'No game scheduled'}]};
+
+  // Multi-position eligibility bonus
+  const positions=player._positions||[];
+  if(positions.length>1){
+    sc+=4;
+    reasons.push({t:'pos',msg:`Multi-position eligible (${positions.join(', ')}) — lineup flexibility`});
+  }
 
   // Lineup
   if(player._inLineup===true)  {sc+=8;  reasons.push({t:'pos',msg:'Confirmed in projected lineup'});}
@@ -844,6 +904,42 @@ function scorePitcher(player, game, weather){
 // ================================================================
 //  RENDER HELPERS
 // ================================================================
+
+// MLB headshot CDN — falls back through 3 URL patterns, then shows initials
+// Images are public JPEGs served directly from MLB infrastructure, no auth needed
+function photoHtml(mlbId, fullName) {
+  // Build initials from name for fallback avatar
+  const parts = (fullName||'').trim().split(/\s+/);
+  const initials = parts.length >= 2
+    ? (parts[0][0] + parts[parts.length-1][0]).toUpperCase()
+    : (parts[0]||'?')[0].toUpperCase();
+
+  // Three URL formats MLB uses — img.mlbstatic.com is the primary CDN
+  // The d_ parameter provides a generic silhouette if no photo exists
+  const urls = [
+    `https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_213,q_auto:best/v1/people/${mlbId}/headshot/67/current`,
+    `https://content.mlb.com/images/headshots/current/60x60/${mlbId}@2x.jpg`,
+    `https://securea.mlb.com/mlb/images/players/head_shot/${mlbId}.jpg`,
+  ];
+
+  // Use a unique ID so the error handler can try fallback URLs
+  const uid = `ph_${mlbId}`;
+  const urlsJson = JSON.stringify(urls).replace(/"/g, '&quot;');
+
+  return `<div class="photo-wrap">
+    <img id="${uid}"
+      src="${urls[0]}"
+      class="loading"
+      data-urls="${urlsJson}"
+      data-idx="0"
+      alt="${h(fullName)}"
+      onload="this.classList.remove('loading');this.classList.add('loaded')"
+      onerror="photoFallback(this)"
+    >
+    <div class="photo-initials">${initials}</div>
+  </div>`;
+}
+
 function scls(val, goodAbove, badBelow){
   const n=parseFloat(val);
   if(isNaN(n)) return '';
@@ -944,9 +1040,12 @@ function renderHitter(player, game, weather, opp, idx){
   const notes=player.notes?`<div class="notes-box">📝 ${h(player.notes)}</div>`:'';
   return `<div class="${cardClasses(rec)}" style="animation-delay:${idx*0.04}s">
     <div class="chard">
-      <div>
-        <div class="pname">${h(player.fullName)}</div>
-        <div class="pmeta"><span class="pbadge">${h(player._pos)}</span>${h(player._team)}<span style="color:var(--text3)">ID:${player.mlbId}</span></div>
+      <div class="chard-inner">
+        ${photoHtml(player.mlbId, player.fullName)}
+        <div>
+          <div class="pname">${h(player.fullName)}</div>
+          <div class="pmeta">${(player._positions||[player._pos]).map(p=>`<span class="pbadge">${h(p)}</span>`).join('')}${h(player._team)}<span style="color:var(--text3)">ID:${player.mlbId}</span></div>
+        </div>
       </div>
       ${recBadge(rec)}
     </div>
@@ -968,9 +1067,12 @@ function renderPitcher(player, game, weather, idx){
   const notes=player.notes?`<div class="notes-box">📝 ${h(player.notes)}</div>`:'';
   return `<div class="${cardClasses(rec)}" style="animation-delay:${idx*0.04}s">
     <div class="chard">
-      <div>
-        <div class="pname">${h(player.fullName)}</div>
-        <div class="pmeta"><span class="pbadge">${h(player._pos)}</span>${h(player._team)}<span style="color:var(--text3)">ID:${player.mlbId}</span></div>
+      <div class="chard-inner">
+        ${photoHtml(player.mlbId, player.fullName)}
+        <div>
+          <div class="pname">${h(player.fullName)}</div>
+          <div class="pmeta">${(player._positions||[player._pos]).map(p=>`<span class="pbadge">${h(p)}</span>`).join('')}${h(player._team)}<span style="color:var(--text3)">ID:${player.mlbId}</span></div>
+        </div>
       </div>
       ${recBadge(rec)}
     </div>
@@ -993,9 +1095,12 @@ function renderOppStarter(p, weather, myTeam, idx){
   const badgeHtml=`<span class="rbadge ${rec==='start'?'r-start':rec==='sit'?'r-sit':'r-watch'}">${threat}</span>`;
   return `<div class="${cardClasses(rec)}" style="animation-delay:${idx*0.04}s">
     <div class="chard">
-      <div>
-        <div class="pname">${h(p.fullName||'TBD')}</div>
-        <div class="pmeta"><span class="pbadge">SP</span>${h(p.teamName||'')}${myTeam?`<span style="color:var(--text3)">vs ${h(myTeam)}</span>`:''}</div>
+      <div class="chard-inner">
+        ${p.id ? photoHtml(p.id, p.fullName||'TBD') : ''}
+        <div>
+          <div class="pname">${h(p.fullName||'TBD')}</div>
+          <div class="pmeta"><span class="pbadge">SP</span>${h(p.teamName||'')}${myTeam?`<span style="color:var(--text3)">vs ${h(myTeam)}</span>`:''}</div>
+        </div>
       </div>
       ${badgeHtml}
     </div>
@@ -1123,11 +1228,21 @@ async function loadAll(){
         log(`${lbl}: ${full.fullName} | pos:${full.primaryPosition?.abbreviation} | team:${full.currentTeam?.name}`,'data');
 
         const apiPos=full.primaryPosition?.abbreviation||'';
-        const pos=row.position||apiPos;
         const teamId=full.currentTeam?.id;
         const team=full.currentTeam?.name||'';
 
+        // isPitcher always based on MLB API primary position — never overridden
         const isPitcher=['P','SP','RP'].includes(apiPos.toUpperCase());
+
+        // Display positions: use sheet column C if provided (comma-separated eligible slots)
+        // e.g. "1B, OF" means player is eligible at both — show all on card
+        const sheetPositions=row.position
+          ? row.position.split(',').map(p=>p.trim().toUpperCase()).filter(Boolean)
+          : [];
+        // For display: prefer sheet positions, fallback to MLB primary
+        const displayPositions=sheetPositions.length ? sheetPositions : [apiPos||'?'];
+        // Primary position string for card badge
+        const pos=displayPositions.join(' / ');
 
         // Season stats
         let stats={};
@@ -1170,12 +1285,17 @@ async function loadAll(){
 
         const p={
           fullName:full.fullName||lbl, mlbId:row.mlbId, notes:row.notes,
-          _pos:pos, _team:team, _teamId:teamId,
+          _pos:pos,                // display string e.g. "1B / OF"
+          _positions:displayPositions, // array of all eligible positions
+          _apiPos:apiPos,          // raw MLB primary position
+          _team:team, _teamId:teamId,
           _stats:stats, _inLineup:inLineup, _isSP:isSP,
         };
 
         if(isPitcher) pitchers.push({player:p,game});
         else          hitters.push({player:p,game});
+
+        log(`${lbl}: eligible positions: [${displayPositions.join(', ')}] | isPitcher:${isPitcher}`,'data');
 
         // Collect opp starters for hitters
         if(game&&!isPitcher){
@@ -1255,6 +1375,23 @@ async function loadAll(){
   }finally{
     btn.disabled=false; btn.textContent='⚡ ANALYZE';
     setTimeout(()=>setProgress(0,0),2500);
+  }
+}
+
+// ================================================================
+//  PHOTO FALLBACK — called by img onerror, tries next URL in list
+// ================================================================
+function photoFallback(img) {
+  const urls = JSON.parse(img.dataset.urls.replace(/&quot;/g, '"'));
+  const nextIdx = parseInt(img.dataset.idx || '0') + 1;
+  if (nextIdx < urls.length) {
+    img.dataset.idx = nextIdx;
+    img.src = urls[nextIdx];
+    // keep .loading class — onload will flip to .loaded
+  } else {
+    // All URLs failed — mark as errored so initials show through
+    img.classList.remove('loading');
+    img.classList.add('errored');
   }
 }
 
