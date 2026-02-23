@@ -1,0 +1,1272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Fantasy Baseball War Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,700;1,400&family=IBM+Plex+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+/* ==================== TOKENS ==================== */
+:root {
+  --bg: #080b10;
+  --surface: #0f1319;
+  --card: #141920;
+  --border: #1c2230;
+  --border2: #242d3d;
+  --accent: #e8c547;
+  --teal: #4ec9b0;
+  --orange: #f97316;
+  --red: #ef4444;
+  --green: #22c55e;
+  --blue: #60a5fa;
+  --text: #dde4f0;
+  --text2: #8899aa;
+  --text3: #4a5568;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+  --display: 'Bebas Neue', cursive;
+  --r: 6px;
+  --con-h: 200px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--sans);
+  min-height:100vh;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 70% 35% at 50% 0%,rgba(232,197,71,0.07) 0%,transparent 60%),
+    radial-gradient(ellipse 50% 25% at 95% 85%,rgba(78,201,176,0.05) 0%,transparent 55%);
+}
+.wrap{max-width:1440px;margin:0 auto;padding:0 20px;position:relative;z-index:1}
+
+/* ====== HEADER ====== */
+header{
+  position:sticky;top:0;z-index:200;
+  background:rgba(8,11,16,0.96);
+  backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--border);
+}
+.hdr{display:flex;align-items:center;gap:16px;padding:12px 0;flex-wrap:wrap}
+.logo{font-family:var(--display);font-size:1.9rem;letter-spacing:3px;color:var(--accent);line-height:1;flex-shrink:0}
+.logo em{color:var(--text);font-style:normal}
+.hdr-right{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.fgrp{display:flex;flex-direction:column;gap:4px}
+.flbl{font-family:var(--mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:1.5px}
+input[type="date"],input[type="text"]{
+  background:var(--surface);border:1px solid var(--border2);
+  color:var(--text);font-family:var(--mono);font-size:0.8rem;
+  padding:8px 11px;border-radius:var(--r);outline:none;
+  transition:border-color 0.15s,box-shadow 0.15s;-webkit-appearance:none;
+}
+input[type="date"]:focus,input[type="text"]:focus{
+  border-color:var(--accent);box-shadow:0 0 0 3px rgba(232,197,71,0.1);
+}
+input[type="date"]{width:150px;color-scheme:dark}
+.btn-analyze{
+  background:var(--accent);color:#080b10;border:none;
+  font-family:var(--display);font-size:1.05rem;letter-spacing:1.5px;
+  padding:9px 24px;border-radius:var(--r);cursor:pointer;
+  transition:all 0.15s;white-space:nowrap;align-self:flex-end;
+}
+.btn-analyze:hover{background:#f5d454;transform:translateY(-1px);box-shadow:0 4px 16px rgba(232,197,71,0.3)}
+.btn-analyze:active{transform:translateY(0)}
+.btn-analyze:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* ====== MAIN ====== */
+main{padding:22px 0 80px}
+
+/* ====== CONFIG PANEL ====== */
+.cfg-panel{
+  background:var(--card);border:1px solid var(--border);
+  border-left:3px solid var(--accent);border-radius:var(--r);margin-bottom:18px;overflow:hidden;
+}
+.cfg-toggle{
+  display:flex;align-items:center;gap:10px;padding:13px 18px;cursor:pointer;
+  font-family:var(--display);font-size:1rem;letter-spacing:1px;color:var(--accent);
+  user-select:none;
+}
+.cfg-arrow{font-size:0.65rem;transition:transform 0.2s;display:inline-block}
+.cfg-toggle.open .cfg-arrow{transform:rotate(90deg)}
+.cfg-body{padding:0 18px 18px;display:none}
+.cfg-body.open{display:block}
+.info-note{
+  background:rgba(232,197,71,0.06);border:1px solid rgba(232,197,71,0.18);
+  border-radius:4px;padding:11px 14px;font-family:var(--mono);
+  font-size:0.7rem;color:var(--text2);line-height:1.85;margin-top:10px;
+}
+.info-note strong{color:var(--accent)}
+.info-note code{background:rgba(0,0,0,0.45);border-radius:3px;padding:1px 5px;font-size:0.67rem;color:var(--teal)}
+.fmt-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:0.7rem;margin:14px 0}
+.fmt-table th{
+  background:var(--surface);padding:6px 10px;text-align:left;
+  color:var(--accent);border:1px solid var(--border2);
+  font-size:0.62rem;text-transform:uppercase;letter-spacing:1px;
+}
+.fmt-table td{padding:5px 10px;border:1px solid var(--border);color:var(--text2);vertical-align:top}
+.fmt-table tr:nth-child(even) td{background:rgba(255,255,255,0.01)}
+.fmt-table .ex{color:var(--teal)}
+.fmt-table .req{color:var(--accent);font-weight:700}
+.fmt-table .opt{color:var(--text3)}
+
+/* ====== STATUS ====== */
+.status-bar{
+  display:flex;align-items:center;gap:10px;padding:9px 14px;margin-bottom:14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r);
+  font-family:var(--mono);font-size:0.72rem;color:var(--text2);min-height:40px;
+}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text3);flex-shrink:0;transition:background 0.3s}
+.dot.loading{background:var(--accent);animation:blink 0.9s infinite}
+.dot.ok{background:var(--green)}
+.dot.error{background:var(--red)}
+.dot.warn{background:var(--orange)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.2}}
+.status-text{flex:1}
+.prog-wrap{display:flex;align-items:center;gap:8px}
+.prog-outer{width:100px;height:4px;background:var(--border2);border-radius:2px;overflow:hidden;flex-shrink:0}
+.prog-inner{height:100%;background:var(--accent);border-radius:2px;transition:width 0.3s}
+
+/* ====== CONSOLE ====== */
+.con-wrap{margin-bottom:18px;border:1px solid var(--border2);border-radius:var(--r);overflow:hidden}
+.con-hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 12px;background:#080a0f;border-bottom:1px solid var(--border);
+}
+.con-title{
+  font-family:var(--mono);font-size:0.62rem;color:var(--text3);
+  text-transform:uppercase;letter-spacing:2px;
+  display:flex;align-items:center;gap:8px;
+}
+.con-title::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+.con-actions{display:flex;gap:6px}
+.btn-icon{
+  background:none;border:1px solid var(--border2);color:var(--text3);
+  font-family:var(--mono);font-size:0.6rem;padding:3px 8px;border-radius:3px;
+  cursor:pointer;transition:all 0.15s;
+}
+.btn-icon:hover{border-color:var(--text2);color:var(--text)}
+#conLog{
+  background:#050709;height:var(--con-h);overflow-y:auto;padding:6px 0;
+  font-family:var(--mono);font-size:0.68rem;line-height:1.8;
+  scrollbar-width:thin;scrollbar-color:var(--border2) transparent;
+}
+#conLog::-webkit-scrollbar{width:4px}
+#conLog::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+.ll{display:flex;gap:10px;padding:1px 14px;transition:background 0.1s}
+.ll:hover{background:rgba(255,255,255,0.015)}
+.lt{color:var(--text3);flex-shrink:0;width:54px}
+.lv{flex-shrink:0;width:46px;font-weight:700;font-size:0.6rem;text-transform:uppercase}
+.lv.info{color:var(--blue)}.lv.ok{color:var(--green)}.lv.warn{color:var(--orange)}
+.lv.error{color:var(--red)}.lv.data{color:var(--teal)}.lv.debug{color:var(--text3)}
+.lm{color:var(--text2);word-break:break-word;flex:1}
+.lm b{color:var(--text)}
+
+/* ====== TABS ====== */
+.tabs-row{display:flex;gap:6px;margin-bottom:16px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.tabs-row::-webkit-scrollbar{display:none}
+.tab{
+  font-family:var(--mono);font-size:0.67rem;letter-spacing:1px;text-transform:uppercase;
+  padding:7px 14px;border-radius:4px;cursor:pointer;white-space:nowrap;flex-shrink:0;
+  background:var(--surface);border:1px solid var(--border2);color:var(--text3);transition:all 0.15s;
+}
+.tab:hover:not(.active){color:var(--text)}
+.tab.active{background:var(--accent);color:#080b10;border-color:var(--accent);font-weight:700}
+.tab .badge{
+  display:inline-block;background:rgba(0,0,0,0.25);border-radius:10px;
+  padding:0 5px;margin-left:5px;font-size:0.58rem;
+}
+.tab.active .badge{background:rgba(0,0,0,0.2)}
+
+/* ====== GRID ====== */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;margin-bottom:28px}
+
+/* ====== PLAYER CARD ====== */
+.pcard{
+  background:var(--card);border:1px solid var(--border);border-radius:var(--r);
+  overflow:hidden;transition:transform 0.18s,border-color 0.18s,box-shadow 0.18s;
+  animation:cardIn 0.35s ease both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.pcard:hover{transform:translateY(-2px);border-color:var(--border2);box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.pcard.c-start{border-left:3px solid var(--green)}
+.pcard.c-sit  {border-left:3px solid var(--red)}
+.pcard.c-watch{border-left:3px solid var(--orange)}
+.pcard.c-nogame{border-left:3px solid var(--text3)}
+
+.chard{
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  padding:12px 14px 10px;background:rgba(255,255,255,0.015);border-bottom:1px solid var(--border);
+}
+.pname{font-family:var(--display);font-size:1.1rem;letter-spacing:0.5px;line-height:1.1}
+.pmeta{font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pbadge{display:inline-block;background:rgba(78,201,176,0.12);color:var(--teal);border-radius:3px;padding:1px 5px;font-size:0.58rem;font-weight:700;letter-spacing:0.5px}
+.rbadge{font-family:var(--display);font-size:0.8rem;letter-spacing:1px;padding:4px 10px;border-radius:3px;flex-shrink:0;white-space:nowrap}
+.r-start{background:rgba(34,197,94,0.12);color:var(--green)}
+.r-sit  {background:rgba(239,68,68,0.12);color:var(--red)}
+.r-watch{background:rgba(249,115,22,0.12);color:var(--orange)}
+.r-nogame{background:rgba(74,85,104,0.15);color:var(--text3)}
+
+.cbody{padding:12px 14px}
+
+/* game row */
+.grow{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;background:var(--surface);border-radius:4px;margin-bottom:10px;
+  font-family:var(--mono);font-size:0.7rem;gap:6px;flex-wrap:wrap;
+}
+.gmatch{color:var(--text);font-weight:500}
+.gtime{color:var(--text3)}
+.gnone{color:var(--text3);font-style:italic}
+.lineup-tag{background:rgba(34,197,94,0.12);color:var(--green);border-radius:3px;padding:1px 6px;font-size:0.58rem;font-weight:700;letter-spacing:0.5px}
+
+/* weather */
+.wxrow{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:6px 10px;margin-bottom:10px;
+  background:rgba(78,201,176,0.07);border:1px solid rgba(78,201,176,0.15);
+  border-radius:4px;font-family:var(--mono);font-size:0.67rem;color:var(--teal);
+}
+.wxrow .wxw{color:var(--orange)}
+.domerow{
+  padding:6px 10px;margin-bottom:10px;
+  background:rgba(96,165,250,0.06);border:1px solid rgba(96,165,250,0.15);
+  border-radius:4px;font-family:var(--mono);font-size:0.67rem;color:var(--blue);
+}
+
+/* stats grid */
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
+.scell{background:var(--surface);border-radius:4px;padding:7px 4px;text-align:center}
+.sval{font-family:var(--mono);font-size:0.92rem;font-weight:700;color:var(--text);line-height:1}
+.sval.g{color:var(--green)}.sval.b{color:var(--red)}
+.slbl{font-family:var(--mono);font-size:0.53rem;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-top:3px}
+
+/* pitcher box */
+.pitbox{background:rgba(249,115,22,0.07);border:1px solid rgba(249,115,22,0.18);border-radius:4px;padding:8px 10px;margin-bottom:10px}
+.pitbox-lbl{font-family:var(--mono);font-size:0.58rem;color:var(--orange);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px}
+.pitbox-name{font-family:var(--display);font-size:1rem;letter-spacing:0.5px;margin-bottom:3px}
+.pitbox-stats{font-family:var(--mono);font-size:0.64rem;color:var(--text3)}
+.pitbox-stats span{color:var(--text2);margin-right:10px}
+
+/* score meter */
+.srow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.slbl2{font-family:var(--mono);font-size:0.6rem;color:var(--text3);text-transform:uppercase;letter-spacing:1px;white-space:nowrap}
+.mtrack{flex:1;height:5px;background:var(--border2);border-radius:3px;overflow:hidden}
+.mfill{height:100%;border-radius:3px;transition:width 0.7s ease}
+.snum{font-family:var(--mono);font-size:0.72rem;font-weight:700;min-width:26px;text-align:right}
+
+/* reasons */
+.reasons{margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-family:var(--mono);font-size:0.63rem;color:var(--text3);line-height:2}
+.ritem{display:flex;gap:6px}
+.ritem::before{content:'›';color:var(--text3);flex-shrink:0}
+.rpos{color:var(--green)}.rneg{color:var(--red)}.rneu{color:var(--text3)}
+
+/* notes */
+.notes-box{font-family:var(--mono);font-size:0.62rem;color:var(--text3);margin-top:8px;padding:6px 8px;background:var(--surface);border-radius:3px}
+
+/* error card */
+.ecard{
+  background:var(--card);border:1px solid var(--red);border-radius:var(--r);
+  padding:14px 16px;font-family:var(--mono);font-size:0.72rem;color:var(--red);
+  animation:cardIn 0.35s ease both;
+}
+.ecard .etitle{font-size:0.62rem;color:var(--text3);margin-bottom:4px;text-transform:uppercase}
+
+/* empty */
+.empty{grid-column:1/-1;text-align:center;padding:50px 20px;color:var(--text3)}
+.eico{font-size:2.5rem;margin-bottom:12px}
+.etl{font-family:var(--display);font-size:1.4rem;letter-spacing:2px;color:var(--text2);margin-bottom:6px}
+.empty p{font-family:var(--mono);font-size:0.72rem}
+
+/* ====== MOBILE FAB ====== */
+.fab{
+  display:none;position:fixed;bottom:20px;right:20px;z-index:300;
+  width:52px;height:52px;border-radius:50%;
+  background:var(--accent);color:#080b10;border:none;cursor:pointer;
+  font-size:1.3rem;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(232,197,71,0.4);transition:all 0.2s;
+}
+.fab:hover{transform:scale(1.08)}
+
+/* ====== DRAWER ====== */
+.overlay{display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px)}
+.overlay.open{display:flex;align-items:flex-end}
+.drawer{
+  width:100%;background:var(--card);border-radius:16px 16px 0 0;
+  border-top:1px solid var(--border2);padding:16px 20px 40px;
+  animation:slideUp 0.25s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.drw-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px}
+.drawer .fgrp{margin-bottom:12px}
+.drawer input[type="date"]{width:100%}
+.drawer .btn-analyze{width:100%;margin-top:10px;text-align:center;display:block;padding:13px}
+
+/* ====== SCROLLBAR ====== */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* ====== RESPONSIVE ====== */
+@media(max-width:768px){
+  .wrap{padding:0 12px}
+  .logo{font-size:1.5rem}
+  .hdr-right{display:none}
+  .fab{display:flex}
+  .pgrid{grid-template-columns:1fr}
+  :root{--con-h:150px}
+}
+@media(max-width:480px){.tab{font-size:0.6rem;padding:6px 10px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="hdr">
+      <div class="logo">WAR<em> ROOM</em></div>
+      <div class="hdr-right">
+        <div class="fgrp">
+          <span class="flbl">Game Date</span>
+          <input type="date" id="gameDate">
+        </div>
+        <button class="btn-analyze" id="analyzeBtn" onclick="loadAll()">⚡ ANALYZE</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <!-- CONFIG -->
+    <div class="cfg-panel">
+      <div class="cfg-toggle" id="cfgToggle" onclick="toggleCfg()">
+        <span class="cfg-arrow">▶</span>
+        ⚙ CONFIGURATION &amp; SHEET FORMAT
+      </div>
+      <div class="cfg-body" id="cfgBody">
+
+        <div class="info-note" style="margin-top:4px">
+          <strong>Step 1 — Set your sheet URL:</strong> Edit the <code>SHEET_CSV_URL</code> constant at the very top of the <code>&lt;script&gt;</code> block inside this file.<br>
+          <strong>Step 2 — Publish your sheet:</strong> In Google Sheets → File → Share → Publish to web → select your sheet tab → choose <strong>CSV</strong> format → Publish → copy the URL.<br>
+          <strong>Step 3 — Finding MLB IDs:</strong> Visit any player's page on <code>mlb.com/player/firstname-lastname-<strong>XXXXXXX</strong></code> — the number at the end is the ID. Or use the MLB Stats API search: <code>https://statsapi.mlb.com/api/v1/people/search?names=Mookie+Betts&sportIds=1</code>
+        </div>
+
+        <table class="fmt-table">
+          <thead>
+            <tr><th>Col</th><th>Header</th><th>Required?</th><th>Description</th><th>Example</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>A</td><td><code>mlb_id</code></td><td class="req">REQUIRED</td>
+              <td>Numeric MLB person ID. Most reliable lookup — bypasses name-matching entirely.</td>
+              <td class="ex">592450</td>
+            </tr>
+            <tr>
+              <td>B</td><td><code>name</code></td><td class="opt">optional</td>
+              <td>Display name shown as fallback label if API lookup fails. Does not affect data fetching.</td>
+              <td class="ex">Mookie Betts</td>
+            </tr>
+            <tr>
+              <td>C</td><td><code>position</code></td><td class="opt">optional</td>
+              <td>Override display position (e.g. your fantasy slot). Hitter vs pitcher auto-detected from MLB API — only override for edge cases like 2-way players.</td>
+              <td class="ex">OF, 2B/SS, SP</td>
+            </tr>
+            <tr>
+              <td>D</td><td><code>notes</code></td><td class="opt">optional</td>
+              <td>Your personal notes shown on the card. Good for injury flags, trade targets, streaming notes, etc.</td>
+              <td class="ex">Stream vs LHP only</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="info-note">
+          <strong>Sheet sample data:</strong><br>
+          <code>mlb_id,name,position,notes</code><br>
+          <code>592450,Mookie Betts,OF,</code><br>
+          <code>660271,Juan Soto,OF,</code><br>
+          <code>668939,Shohei Ohtani,DH,Watch for pitching days</code><br>
+          <code>605141,Paul Skenes,SP,</code><br><br>
+          <strong>APIs (all free — no key needed):</strong><br>
+          • <strong>MLB Stats API</strong> — player profiles, season stats, schedules, probable pitchers, lineups<br>
+          • <strong>Open-Meteo</strong> — 7-day weather forecast indexed by stadium coordinates<br>
+          • <strong>CORS Proxies (auto-fallback)</strong> — corsproxy.io → allorigins.win → thingproxy → cors-anywhere. Tries each in order if one fails.
+        </div>
+
+      </div>
+    </div>
+
+    <!-- STATUS -->
+    <div class="status-bar">
+      <div class="dot" id="statusDot"></div>
+      <div class="status-text" id="statusText">Set SHEET_CSV_URL in the script block, then click ANALYZE.</div>
+      <div class="prog-wrap" id="progWrap" style="display:none">
+        <div class="prog-outer"><div class="prog-inner" id="progBar" style="width:0%"></div></div>
+        <span id="progLbl" style="font-family:var(--mono);font-size:0.63rem;color:var(--text3);white-space:nowrap"></span>
+      </div>
+    </div>
+
+    <!-- CONSOLE -->
+    <div class="con-wrap">
+      <div class="con-hdr">
+        <span class="con-title">Debug Console</span>
+        <div class="con-actions">
+          <button class="btn-icon" onclick="clearCon()">CLEAR</button>
+          <button class="btn-icon" id="conTogBtn" onclick="toggleCon()">HIDE</button>
+        </div>
+      </div>
+      <div id="conLog"></div>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs-row" id="mainTabs" style="display:none">
+      <div class="tab active" onclick="showTab('hitters')" id="tbtn-hitters">⚾ Hitters <span class="badge" id="cnt-hitters">0</span></div>
+      <div class="tab" onclick="showTab('pitchers')" id="tbtn-pitchers">💪 My Pitchers <span class="badge" id="cnt-pitchers">0</span></div>
+      <div class="tab" onclick="showTab('opp')" id="tbtn-opp">🎯 Opp. Starters <span class="badge" id="cnt-opp">0</span></div>
+    </div>
+
+    <!-- GRIDS -->
+    <div id="pane-hitters"><div class="pgrid" id="grid-hitters">
+      <div class="empty"><div class="eico">⚾</div><div class="etl">AWAITING DATA</div><p>Configure your sheet URL and click ANALYZE</p></div>
+    </div></div>
+    <div id="pane-pitchers" style="display:none"><div class="pgrid" id="grid-pitchers"></div></div>
+    <div id="pane-opp" style="display:none"><div class="pgrid" id="grid-opp"></div></div>
+
+  </div>
+</main>
+
+<!-- FAB (mobile) -->
+<button class="fab" onclick="openDrawer()" title="Open controls">⚡</button>
+
+<!-- DRAWER (mobile) -->
+<div class="overlay" id="drawerOverlay" onclick="bgClose(event)">
+  <div class="drawer">
+    <div class="drw-handle"></div>
+    <div class="fgrp">
+      <span class="flbl">Game Date</span>
+      <input type="date" id="gameDateM">
+    </div>
+    <button class="btn-analyze" onclick="loadFromDrawer()">⚡ ANALYZE</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ================================================================
+//  🔧 EDIT THIS — Your Google Sheet published CSV URL
+// ================================================================
+const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQJWoc3wrOiGDnoYV2TFk3pgnnLHJETsliQlvtq42AYUU_tOBPDVrB3KiSarArkXb0n8SxyFyzFD0qK/pub?gid=0&single=true&output=csv';
+// Example:
+// const SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1aBcDeFgHiJk/pub?gid=0&single=true&output=csv';
+// ================================================================
+
+const MLB  = 'https://statsapi.mlb.com/api/v1';
+const METEO = 'https://api.open-meteo.com/v1';
+
+// Multiple CORS proxies — tried in order, automatically falls back on failure
+const CORS_PROXIES = [
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+  url => `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`,
+  url => `https://thingproxy.freeboard.io/fetch/${url}`,
+  url => `https://cors-anywhere.herokuapp.com/${url}`,
+];
+
+// Venue coordinates [lat, lng]
+const VENUES = {
+  'Yankee Stadium':              [40.8296,-73.9262],
+  'Fenway Park':                 [42.3467,-71.0972],
+  'Wrigley Field':               [41.9484,-87.6553],
+  'Dodger Stadium':              [34.0739,-118.2400],
+  'Oracle Park':                 [37.7786,-122.3893],
+  'Truist Park':                 [33.8907,-84.4677],
+  'Busch Stadium':               [38.6226,-90.1928],
+  'Chase Field':                 [33.4453,-112.0667],
+  'Coors Field':                 [39.7559,-104.9942],
+  'Great American Ball Park':    [39.0979,-84.5080],
+  'Globe Life Field':            [32.7473,-97.0822],
+  'Minute Maid Park':            [29.7573,-95.3555],
+  'Kauffman Stadium':            [39.0517,-94.4803],
+  'Target Field':                [44.9817,-93.2776],
+  'American Family Field':       [43.0280,-87.9712],
+  'PNC Park':                    [40.4469,-80.0057],
+  'Petco Park':                  [32.7076,-117.1570],
+  'loanDepot park':              [25.7781,-80.2197],
+  'LoanDepot Park':              [25.7781,-80.2197],
+  'Citi Field':                  [40.7571,-73.8458],
+  'Citizens Bank Park':          [39.9061,-75.1665],
+  'Nationals Park':              [38.8730,-77.0074],
+  'Oriole Park at Camden Yards': [39.2838,-76.6218],
+  'Progressive Field':           [41.4962,-81.6852],
+  'Guaranteed Rate Field':       [41.8299,-87.6338],
+  'Comerica Park':               [42.3390,-83.0485],
+  'Rogers Centre':               [43.6414,-79.3894],
+  'T-Mobile Park':               [47.5914,-122.3325],
+  'Angel Stadium':               [33.8003,-117.8827],
+  'Sutter Health Park':          [38.5717,-121.4961],
+  'Tropicana Field':             [27.7683,-82.6534],
+  'Oakland Coliseum':            [37.7516,-122.2005],
+};
+
+// Controlled-environment parks (dome or retractable roof)
+const CONTROLLED = new Set([
+  'Chase Field','Globe Life Field','Minute Maid Park',
+  'American Family Field','loanDepot park','LoanDepot Park',
+  'Rogers Centre','Tropicana Field',
+]);
+
+// ================================================================
+//  LOGGER
+// ================================================================
+function log(msg, lv = 'info', detail = '') {
+  const el = document.getElementById('conLog');
+  if (!el) return;
+  const d = new Date();
+  const ts = [d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');
+  const line = document.createElement('div');
+  line.className = 'll';
+  line.innerHTML =
+    `<span class="lt">${ts}</span>` +
+    `<span class="lv ${lv}">${lv.toUpperCase()}</span>` +
+    `<span class="lm">${h(msg)}${detail?` <span style="color:var(--text3)">— ${h(detail)}</span>`:''}` +
+    `</span>`;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+
+function h(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function clearCon(){ document.getElementById('conLog').innerHTML=''; log('Console cleared','debug'); }
+
+function toggleCon(){
+  const el=document.getElementById('conLog'), btn=document.getElementById('conTogBtn');
+  const hidden=el.style.display==='none';
+  el.style.display=hidden?'':'none';
+  btn.textContent=hidden?'HIDE':'SHOW';
+}
+
+// ================================================================
+//  STATUS / PROGRESS
+// ================================================================
+function setStatus(msg, s=''){
+  document.getElementById('statusText').textContent=msg;
+  document.getElementById('statusDot').className='dot'+(s?' '+s:'');
+}
+
+function setProgress(done,total){
+  const wrap=document.getElementById('progWrap');
+  if(!total){wrap.style.display='none';return;}
+  wrap.style.display='flex';
+  document.getElementById('progBar').style.width=Math.round(done/total*100)+'%';
+  document.getElementById('progLbl').textContent=`${done}/${total}`;
+}
+
+// ================================================================
+//  UTILS
+// ================================================================
+function today(){
+  const d=new Date();
+  return [d.getFullYear(),pad(d.getMonth()+1),pad(d.getDate())].join('-');
+}
+function pad(n){return String(n).padStart(2,'0')}
+
+function fmtTime(iso){
+  if(!iso) return '';
+  try{ return new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit',timeZoneName:'short'}); }
+  catch{ return iso; }
+}
+
+async function fetchJ(url, label){
+  const t=performance.now();
+  log(`GET ${label||url}`, 'debug');
+  try{
+    const r=await fetch(url);
+    if(!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`);
+    const data=await r.json();
+    log(`✓ ${label||url} (${Math.round(performance.now()-t)}ms)`, 'data');
+    return data;
+  }catch(e){
+    log(`✗ ${label||url}: ${e.message}`, 'error');
+    throw e;
+  }
+}
+
+// Fetch plain text through CORS proxies with automatic fallback
+async function fetchT(targetUrl, label) {
+  let lastErr = null;
+  for (let i = 0; i < CORS_PROXIES.length; i++) {
+    const proxyUrl = CORS_PROXIES[i](targetUrl);
+    const proxyName = ['corsproxy.io', 'allorigins.win', 'thingproxy', 'cors-anywhere'][i];
+    log(`GET(txt) via ${proxyName}: ${label || targetUrl}`, 'debug');
+    try {
+      const controller = new AbortController();
+      const tid = setTimeout(() => controller.abort(), 8000); // 8s timeout per proxy
+      const r = await fetch(proxyUrl, { signal: controller.signal });
+      clearTimeout(tid);
+      if (!r.ok) throw new Error(`HTTP ${r.status} ${r.statusText}`);
+      const text = await r.text();
+      if (!text || text.trim().length === 0) throw new Error('Empty response');
+      // Detect HTML error pages some proxies return instead of real content
+      if (text.trim().startsWith('<!DOCTYPE') || text.trim().startsWith('<html')) {
+        throw new Error('Proxy returned HTML error page instead of CSV');
+      }
+      log(`✓ ${label} via ${proxyName}`, 'ok');
+      return text;
+    } catch (e) {
+      lastErr = e;
+      const reason = e.name === 'AbortError' ? 'timeout (8s)' : e.message;
+      log(`✗ ${proxyName} failed: ${reason}${i < CORS_PROXIES.length - 1 ? ' — trying next proxy…' : ''}`, 'warn');
+    }
+  }
+  log(`All ${CORS_PROXIES.length} CORS proxies failed for: ${label || targetUrl}`, 'error');
+  throw new Error(`All CORS proxies failed. Last error: ${lastErr?.message}`);
+}
+
+function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v))}
+function scoreColor(s){ return s>=70?'var(--green)':s>=45?'var(--accent)':'var(--red)'; }
+
+// ================================================================
+//  CSV PARSER
+// ================================================================
+function parseCSV(text){
+  const lines=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const rows=[];
+  for(const line of lines){
+    const cols=[];
+    let cur='', inQ=false;
+    for(let i=0;i<line.length;i++){
+      const c=line[i];
+      if(c==='"'){inQ=!inQ;continue}
+      if(c===','&&!inQ){cols.push(cur.trim());cur='';continue}
+      cur+=c;
+    }
+    cols.push(cur.trim());
+    rows.push(cols);
+  }
+  return rows;
+}
+
+// ================================================================
+//  SHEET FETCH
+// ================================================================
+async function fetchRoster(){
+  if(!SHEET_CSV_URL||SHEET_CSV_URL.startsWith('YOUR_')){
+    log('SHEET_CSV_URL is not configured. Edit the constant at the top of the <script> block.','error');
+    throw new Error('SHEET_CSV_URL not configured');
+  }
+  log('Fetching roster from Google Sheet…','info');
+  const text=await fetchT(SHEET_CSV_URL,'Google Sheet CSV');
+  const rows=parseCSV(text);
+  log(`Raw sheet: ${rows.length} rows`,'data');
+
+  const players=[];
+  let headerSkipped=false;
+  for(const cols of rows){
+    const c0=(cols[0]||'').replace(/"/g,'').trim();
+    if(!headerSkipped&&/^(mlb_?id|player_?id|id)$/i.test(c0)){
+      log(`Skipped header row: ${cols.join(',')}`,'debug');
+      headerSkipped=true; continue;
+    }
+    headerSkipped=true;
+    const id=parseInt(c0,10);
+    if(isNaN(id)||id<=0){ log(`Skipping row — bad mlb_id: "${c0}"`,'warn'); continue; }
+    players.push({
+      mlbId:    id,
+      name:     (cols[1]||'').replace(/"/g,'').trim(),
+      position: (cols[2]||'').replace(/"/g,'').trim(),
+      notes:    (cols[3]||'').replace(/"/g,'').trim(),
+    });
+  }
+  log(`Roster: ${players.length} valid players`,'ok');
+  return players;
+}
+
+// ================================================================
+//  MLB API
+// ================================================================
+async function fetchPlayer(id, season){
+  try{
+    const data=await fetchJ(
+      `${MLB}/people/${id}?hydrate=stats(group=[hitting,pitching],type=[season],season=${season}),currentTeam,primaryPosition`,
+      `Player#${id}`
+    );
+    return data.people?.[0]||null;
+  }catch{ return null; }
+}
+
+async function fetchSchedule(date){
+  try{
+    const data=await fetchJ(
+      `${MLB}/schedule?sportId=1&date=${date}&hydrate=team,venue,probablePitcher,weather,lineups`,
+      `Schedule ${date}`
+    );
+    const games=data.dates?.[0]?.games||[];
+    log(`Schedule: ${games.length} games`,'ok');
+    return games;
+  }catch(e){ log('Schedule fetch failed: '+e.message,'error'); return []; }
+}
+
+async function fetchPitcherStats(id, season){
+  try{
+    const data=await fetchJ(
+      `${MLB}/people/${id}?hydrate=stats(group=[pitching],type=[season],season=${season})`,
+      `PStats#${id}`
+    );
+    return data.people?.[0]?.stats?.[0]?.splits?.[0]?.stat||null;
+  }catch{ return null; }
+}
+
+// ================================================================
+//  WEATHER
+// ================================================================
+const wxCache={};
+async function fetchWeather(venue, date){
+  if(wxCache[venue]!==undefined) return wxCache[venue];
+  const coords=VENUES[venue];
+  if(!coords){ log(`No coords for venue: "${venue}"`,'warn'); wxCache[venue]=null; return null; }
+  if(CONTROLLED.has(venue)){ wxCache[venue]='dome'; return 'dome'; }
+  try{
+    const url=`${METEO}/forecast?latitude=${coords[0]}&longitude=${coords[1]}`+
+      `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,windspeed_10m_max,weathercode`+
+      `&wind_speed_unit=mph&temperature_unit=fahrenheit&timezone=auto&start_date=${date}&end_date=${date}`;
+    const data=await fetchJ(url,`Weather:${venue}`);
+    const d=data.daily;
+    if(!d?.temperature_2m_max?.length) throw new Error('No daily data');
+    const w={
+      maxTemp: Math.round(d.temperature_2m_max[0]),
+      minTemp: Math.round(d.temperature_2m_min[0]),
+      rain:    d.precipitation_probability_max[0]??0,
+      wind:    Math.round(d.windspeed_10m_max[0]??0),
+      code:    d.weathercode[0]??0,
+    };
+    log(`Weather@${venue}: ${w.maxTemp}°F, 🌧️${w.rain}%, 💨${w.wind}mph`,'data');
+    wxCache[venue]=w; return w;
+  }catch(e){ log(`Weather fail@${venue}: ${e.message}`,'warn'); wxCache[venue]=null; return null; }
+}
+
+function wxDesc(code){
+  if(code===0)  return {label:'Clear ☀️',    bad:false};
+  if(code<=3)   return {label:'Partly Cloudy ⛅',bad:false};
+  if(code<=9)   return {label:'Foggy 🌫️',     bad:false};
+  if(code<=29)  return {label:'Rain 🌧️',      bad:true};
+  if(code<=39)  return {label:'Drizzle 🌦️',   bad:false};
+  if(code<=59)  return {label:'Rain 🌧️',      bad:true};
+  if(code<=79)  return {label:'Snow 🌨️',      bad:true};
+  if(code<=84)  return {label:'Heavy Rain 🌧️',bad:true};
+  return              {label:'Thunderstorm ⛈️',bad:true};
+}
+
+// ================================================================
+//  SCORING
+// ================================================================
+function scoreHitter(player, game, weather, opp){
+  let sc=50; const reasons=[];
+  const s=player._stats||{};
+  if(!game) return {sc:0,rec:'nogame',reasons:[{t:'neg',msg:'No game scheduled'}]};
+
+  // Lineup
+  if(player._inLineup===true)  {sc+=8;  reasons.push({t:'pos',msg:'Confirmed in projected lineup'});}
+  else if(player._inLineup===false){sc-=20;reasons.push({t:'neg',msg:'NOT in projected lineup'});}
+
+  // Stats
+  const avg=parseFloat(s.avg)||0, ops=parseFloat(s.ops)||0;
+  const hr=s.homeRuns??0, sb=s.stolenBases??0;
+  const avgStr=`.${String(Math.round(avg*1000)).padStart(3,'0')}`;
+  if(avg>=.300)      {sc+=10;reasons.push({t:'pos',msg:`Hot bat (${avgStr})`});}
+  else if(avg>=.270) {sc+=4; reasons.push({t:'pos',msg:`Solid BA (${avgStr})`});}
+  else if(avg<=.220) {sc-=10;reasons.push({t:'neg',msg:`Cold bat (${avgStr})`});}
+  else if(avg<=.240) {sc-=5; reasons.push({t:'neg',msg:`Below-avg BA (${avgStr})`});}
+  if(ops>=.900)      {sc+=10;reasons.push({t:'pos',msg:`Elite OPS (${ops.toFixed(3)})`});}
+  else if(ops>=.800) {sc+=5; reasons.push({t:'pos',msg:`Good OPS (${ops.toFixed(3)})`});}
+  else if(ops<=.650) {sc-=8; reasons.push({t:'neg',msg:`Low OPS (${ops.toFixed(3)})`});}
+  if(hr>=25)  {sc+=5;reasons.push({t:'pos',msg:`Power threat (${hr} HR)`});}
+  if(sb>=15)  {sc+=4;reasons.push({t:'pos',msg:`Speed threat (${sb} SB)`});}
+
+  // Weather
+  if(weather&&weather!=='dome'){
+    if(weather.rain>70)       {sc-=18;reasons.push({t:'neg',msg:`High rain risk (${weather.rain}%) — game delay possible`});}
+    else if(weather.rain>45)  {sc-=8; reasons.push({t:'neg',msg:`Rain likely (${weather.rain}%)`});}
+    else if(weather.rain>25)  {sc-=3; reasons.push({t:'neu',msg:`Some rain possible (${weather.rain}%)`});}
+    if(weather.maxTemp<40)    {sc-=7; reasons.push({t:'neg',msg:`Very cold (${weather.maxTemp}°F)`});}
+    else if(weather.maxTemp<52){sc-=3;reasons.push({t:'neg',msg:`Cool conditions (${weather.maxTemp}°F)`});}
+    else if(weather.maxTemp>=78){sc+=2;reasons.push({t:'pos',msg:`Warm conditions (${weather.maxTemp}°F)`});}
+    if(weather.wind>=15){sc+=3;reasons.push({t:'pos',msg:`Wind (${weather.wind}mph) may carry fly balls`});}
+  }
+
+  // Opp pitcher
+  if(opp?.stats){
+    const era=parseFloat(opp.stats.era)||4.5, whip=parseFloat(opp.stats.whip)||1.3;
+    if(era>5.5)       {sc+=12;reasons.push({t:'pos',msg:`Weak starter to face (ERA ${era.toFixed(2)})`});}
+    else if(era>4.5)  {sc+=5; reasons.push({t:'pos',msg:`Hittable starter (ERA ${era.toFixed(2)})`});}
+    else if(era<2.8)  {sc-=12;reasons.push({t:'neg',msg:`Elite ace (ERA ${era.toFixed(2)})`});}
+    else if(era<3.5)  {sc-=6; reasons.push({t:'neg',msg:`Strong starter (ERA ${era.toFixed(2)})`});}
+    if(whip>1.45)     {sc+=5; reasons.push({t:'pos',msg:`Leaky starter (WHIP ${whip.toFixed(2)})`});}
+    else if(whip<1.05){sc-=5; reasons.push({t:'neg',msg:`Elite command (WHIP ${whip.toFixed(2)})`});}
+  }
+
+  sc=clamp(Math.round(sc),0,100);
+  return {sc, rec:sc>=65?'start':sc>=42?'watch':'sit', reasons};
+}
+
+function scorePitcher(player, game, weather){
+  let sc=50; const reasons=[];
+  const s=player._stats||{};
+  if(!game) return {sc:0,rec:'nogame',reasons:[{t:'neg',msg:'No game scheduled'}]};
+
+  if(player._isSP){sc+=10;reasons.push({t:'pos',msg:'Confirmed probable starter ✓'});}
+  else             {sc-=25;reasons.push({t:'neg',msg:'NOT listed as probable starter'});}
+
+  const era=parseFloat(s.era)||4.5, whip=parseFloat(s.whip)||1.3;
+  const k9=parseFloat(s.strikeoutsPer9Inn)||0;
+  if(era<2.8)       {sc+=16;reasons.push({t:'pos',msg:`Elite ERA (${era.toFixed(2)})`});}
+  else if(era<3.5)  {sc+=8; reasons.push({t:'pos',msg:`Strong ERA (${era.toFixed(2)})`});}
+  else if(era>5.5)  {sc-=14;reasons.push({t:'neg',msg:`High ERA (${era.toFixed(2)})`});}
+  else if(era>4.5)  {sc-=6; reasons.push({t:'neg',msg:`Above-avg ERA (${era.toFixed(2)})`});}
+  if(whip<1.05)     {sc+=8; reasons.push({t:'pos',msg:`Elite WHIP (${whip.toFixed(2)})`});}
+  else if(whip<1.20){sc+=3; reasons.push({t:'pos',msg:`Good WHIP (${whip.toFixed(2)})`});}
+  else if(whip>1.45){sc-=8; reasons.push({t:'neg',msg:`High WHIP (${whip.toFixed(2)})`});}
+  if(k9>=10){sc+=6;reasons.push({t:'pos',msg:`Elite strikeout rate (${k9.toFixed(1)} K/9)`});}
+  else if(k9>=8){sc+=2;reasons.push({t:'pos',msg:`Good K rate (${k9.toFixed(1)} K/9)`});}
+  else if(k9<5){sc-=4;reasons.push({t:'neg',msg:`Low K rate (${k9.toFixed(1)} K/9)`});}
+
+  if(weather&&weather!=='dome'){
+    if(weather.rain>70)      {sc-=22;reasons.push({t:'neg',msg:`Rain risk (${weather.rain}%) — shortened start possible`});}
+    else if(weather.rain>45) {sc-=10;reasons.push({t:'neg',msg:`Rain chance (${weather.rain}%) — may limit IP`});}
+    if(weather.maxTemp<40)   {sc-=5; reasons.push({t:'neg',msg:`Cold conditions (${weather.maxTemp}°F)`});}
+  }
+
+  sc=clamp(Math.round(sc),0,100);
+  return {sc, rec:sc>=65?'start':sc>=42?'watch':'sit', reasons};
+}
+
+// ================================================================
+//  RENDER HELPERS
+// ================================================================
+function scls(val, goodAbove, badBelow){
+  const n=parseFloat(val);
+  if(isNaN(n)) return '';
+  return n>=goodAbove?' g':n<=badBelow?' b':'';
+}
+
+function renderGame(game, player){
+  if(!game) return `<div class="grow"><span class="gnone">No game today</span></div>`;
+  const isHome=game._tid===game.teams?.home?.team?.id;
+  const opp=isHome?game.teams?.away?.team?.name:game.teams?.home?.team?.name;
+  const lineupTag=player._inLineup===true?'<span class="lineup-tag">LINEUP ✓</span>':'';
+  return `<div class="grow">
+    <span class="gmatch">${isHome?'vs':'@'} ${h(opp||'?')}</span>
+    <span class="gtime">${fmtTime(game.gameDate)}</span>
+    ${lineupTag}
+  </div>`;
+}
+
+function renderWeather(weather, venue){
+  if(!venue) return '';
+  if(weather==='dome'||CONTROLLED.has(venue))
+    return `<div class="domerow">🏟️ Dome / Retractable — weather neutral</div>`;
+  if(!weather) return '';
+  const wx=wxDesc(weather.code);
+  const rw=weather.rain>45?' wxw':'';
+  return `<div class="wxrow">
+    <span>${h(wx.label)}</span>
+    <span>🌡️ ${weather.maxTemp}°F</span>
+    <span class="${rw}">🌧️ ${weather.rain}%</span>
+    <span>💨 ${weather.wind}mph</span>
+  </div>`;
+}
+
+function renderStats8(s, hitter){
+  if(hitter){
+    return `<div class="sgrid">
+      <div class="scell"><div class="sval${scls(s.avg,.300,.230)}">${s.avg||'--'}</div><div class="slbl">AVG</div></div>
+      <div class="scell"><div class="sval">${s.homeRuns??'--'}</div><div class="slbl">HR</div></div>
+      <div class="scell"><div class="sval">${s.rbi??'--'}</div><div class="slbl">RBI</div></div>
+      <div class="scell"><div class="sval${scls(s.ops,.850,.680)}">${s.ops||'--'}</div><div class="slbl">OPS</div></div>
+      <div class="scell"><div class="sval">${s.stolenBases??'--'}</div><div class="slbl">SB</div></div>
+      <div class="scell"><div class="sval">${s.runs??'--'}</div><div class="slbl">R</div></div>
+      <div class="scell"><div class="sval">${s.hits??'--'}</div><div class="slbl">H</div></div>
+      <div class="scell"><div class="sval${scls(s.obp,.360,.300)}">${s.obp||'--'}</div><div class="slbl">OBP</div></div>
+    </div>`;
+  } else {
+    const k9=parseFloat(s.strikeoutsPer9Inn||0).toFixed(1);
+    return `<div class="sgrid">
+      <div class="scell"><div class="sval${scls(99,99,parseFloat(s.era||99)>3.5?0:99)}">${s.era||'--'}</div><div class="slbl">ERA</div></div>
+      <div class="scell"><div class="sval">${s.whip||'--'}</div><div class="slbl">WHIP</div></div>
+      <div class="scell"><div class="sval">${s.strikeOuts??'--'}</div><div class="slbl">K</div></div>
+      <div class="scell"><div class="sval">${s.wins??'--'}</div><div class="slbl">W</div></div>
+      <div class="scell"><div class="sval">${k9}</div><div class="slbl">K/9</div></div>
+      <div class="scell"><div class="sval">${s.inningsPitched||'--'}</div><div class="slbl">IP</div></div>
+      <div class="scell"><div class="sval">${s.hitsAllowed??'--'}</div><div class="slbl">H</div></div>
+      <div class="scell"><div class="sval">${s.baseOnBalls??'--'}</div><div class="slbl">BB</div></div>
+    </div>`;
+  }
+}
+
+function renderMeter(sc,rec){
+  const c=scoreColor(sc);
+  return `<div class="srow">
+    <span class="slbl2">Start Score</span>
+    <div class="mtrack"><div class="mfill" style="width:${sc}%;background:${c}"></div></div>
+    <span class="snum" style="color:${c}">${sc}</span>
+  </div>`;
+}
+
+function renderReasons(reasons){
+  if(!reasons.length) return '';
+  return `<div class="reasons">${reasons.map(r=>`<div class="ritem ${r.t==='pos'?'rpos':r.t==='neg'?'rneg':'rneu'}">${h(r.msg)}</div>`).join('')}</div>`;
+}
+
+function cardClasses(rec){ return `pcard c-${rec}`; }
+function recBadge(rec){
+  const lbl={start:'START',sit:'SIT',watch:'WATCH',nogame:'NO GAME'}[rec]||rec.toUpperCase();
+  const cls={start:'r-start',sit:'r-sit',watch:'r-watch',nogame:'r-nogame'}[rec]||'r-nogame';
+  return `<span class="rbadge ${cls}">${lbl}</span>`;
+}
+
+function renderHitter(player, game, weather, opp, idx){
+  const {sc,rec,reasons}=scoreHitter(player,game,weather,opp);
+  const s=player._stats||{};
+  let oppHtml='';
+  if(opp){
+    const ps=opp.stats||{};
+    oppHtml=`<div class="pitbox">
+      <div class="pitbox-lbl">Opposing Starter</div>
+      <div class="pitbox-name">${h(opp.fullName||'TBD')}</div>
+      <div class="pitbox-stats">
+        <span>ERA: ${ps.era||'--'}</span><span>WHIP: ${ps.whip||'--'}</span>
+        <span>K/9: ${parseFloat(ps.strikeoutsPer9Inn||0).toFixed(1)}</span>
+        <span>IP: ${ps.inningsPitched||'--'}</span><span>W: ${ps.wins??'--'}</span>
+      </div>
+    </div>`;
+  }
+  const notes=player.notes?`<div class="notes-box">📝 ${h(player.notes)}</div>`:'';
+  return `<div class="${cardClasses(rec)}" style="animation-delay:${idx*0.04}s">
+    <div class="chard">
+      <div>
+        <div class="pname">${h(player.fullName)}</div>
+        <div class="pmeta"><span class="pbadge">${h(player._pos)}</span>${h(player._team)}<span style="color:var(--text3)">ID:${player.mlbId}</span></div>
+      </div>
+      ${recBadge(rec)}
+    </div>
+    <div class="cbody">
+      ${renderGame(game,player)}
+      ${renderWeather(weather,game?._venueName)}
+      ${renderStats8(s,true)}
+      ${oppHtml}
+      ${renderMeter(sc,rec)}
+      ${renderReasons(reasons)}
+      ${notes}
+    </div>
+  </div>`;
+}
+
+function renderPitcher(player, game, weather, idx){
+  const {sc,rec,reasons}=scorePitcher(player,game,weather);
+  const s=player._stats||{};
+  const notes=player.notes?`<div class="notes-box">📝 ${h(player.notes)}</div>`:'';
+  return `<div class="${cardClasses(rec)}" style="animation-delay:${idx*0.04}s">
+    <div class="chard">
+      <div>
+        <div class="pname">${h(player.fullName)}</div>
+        <div class="pmeta"><span class="pbadge">${h(player._pos)}</span>${h(player._team)}<span style="color:var(--text3)">ID:${player.mlbId}</span></div>
+      </div>
+      ${recBadge(rec)}
+    </div>
+    <div class="cbody">
+      ${renderGame(game,player)}
+      ${renderWeather(weather,game?._venueName)}
+      ${renderStats8(s,false)}
+      ${renderMeter(sc,rec)}
+      ${renderReasons(reasons)}
+      ${notes}
+    </div>
+  </div>`;
+}
+
+function renderOppStarter(p, weather, myTeam, idx){
+  const ps=p.stats||{};
+  const era=parseFloat(ps.era)||4.5;
+  const rec=era<2.8?'sit':era<3.5?'watch':era<4.5?'watch':'start';
+  const threat=era<2.8?'AVOID':era<3.5?'TOUGH':era<4.5?'MODERATE':'FAVORABLE';
+  const badgeHtml=`<span class="rbadge ${rec==='start'?'r-start':rec==='sit'?'r-sit':'r-watch'}">${threat}</span>`;
+  return `<div class="${cardClasses(rec)}" style="animation-delay:${idx*0.04}s">
+    <div class="chard">
+      <div>
+        <div class="pname">${h(p.fullName||'TBD')}</div>
+        <div class="pmeta"><span class="pbadge">SP</span>${h(p.teamName||'')}${myTeam?`<span style="color:var(--text3)">vs ${h(myTeam)}</span>`:''}</div>
+      </div>
+      ${badgeHtml}
+    </div>
+    <div class="cbody">
+      ${renderWeather(weather,p.venueName)}
+      ${renderStats8(ps,false)}
+    </div>
+  </div>`;
+}
+
+function renderErr(label, err, idx){
+  return `<div class="ecard" style="animation-delay:${idx*0.04}s">
+    <div class="etitle">Failed to load</div>
+    <div>${h(label)}</div>
+    <div style="color:var(--text3);margin-top:4px;font-size:0.65rem">${h(String(err))}</div>
+  </div>`;
+}
+
+function empty(icon, title, msg){
+  return `<div class="empty"><div class="eico">${icon}</div><div class="etl">${title}</div><p>${msg}</p></div>`;
+}
+
+// ================================================================
+//  TABS / UI
+// ================================================================
+function showTab(name){
+  ['hitters','pitchers','opp'].forEach(t=>{
+    document.getElementById(`pane-${t}`).style.display=t===name?'':'none';
+    document.getElementById(`tbtn-${t}`).classList.toggle('active',t===name);
+  });
+}
+
+function toggleCfg(){
+  const b=document.getElementById('cfgBody'), t=document.getElementById('cfgToggle');
+  const o=b.classList.toggle('open'); t.classList.toggle('open',o);
+}
+
+function openDrawer(){
+  document.getElementById('drawerOverlay').classList.add('open');
+  document.getElementById('gameDateM').value=document.getElementById('gameDate').value;
+}
+function closeDrawer(){ document.getElementById('drawerOverlay').classList.remove('open'); }
+function bgClose(e){ if(e.target===document.getElementById('drawerOverlay')) closeDrawer(); }
+function loadFromDrawer(){
+  const d=document.getElementById('gameDateM').value;
+  if(d) document.getElementById('gameDate').value=d;
+  closeDrawer(); loadAll();
+}
+
+// ================================================================
+//  MAIN
+// ================================================================
+async function loadAll(){
+  const date=document.getElementById('gameDate').value||today();
+  document.getElementById('gameDate').value=date;
+  const season=date.slice(0,4);
+  const btn=document.getElementById('analyzeBtn');
+  btn.disabled=true; btn.textContent='⏳ LOADING…';
+
+  // Reset
+  document.getElementById('mainTabs').style.display='none';
+  ['hitters','pitchers','opp'].forEach(k=>{
+    document.getElementById(`grid-${k}`).innerHTML='';
+    document.getElementById(`cnt-${k}`).textContent='0';
+  });
+  setProgress(0,0);
+  log(`═══ Analysis start: ${date} ═══`,'info');
+
+  try{
+    // 1. Roster
+    setStatus('Fetching roster from Google Sheet…','loading');
+    let roster;
+    try{ roster=await fetchRoster(); }
+    catch(e){
+      setStatus('Roster fetch failed: '+e.message,'error');
+      log('Cannot continue without roster.','error');
+      btn.disabled=false; btn.textContent='⚡ ANALYZE'; return;
+    }
+    if(!roster.length){
+      setStatus('Sheet returned 0 valid players. Check format.','warn');
+      btn.disabled=false; btn.textContent='⚡ ANALYZE'; return;
+    }
+
+    // 2. Schedule
+    setStatus(`Fetching MLB schedule for ${date}…`,'loading');
+    const games=await fetchSchedule(date);
+
+    // Index games
+    const gameByTeam={}, venueByTeam={}, oppPMap={};
+    for(const g of games){
+      const hId=g.teams?.home?.team?.id, aId=g.teams?.away?.team?.id;
+      const vn=g.venue?.name||'';
+      const hName=g.teams?.home?.team?.name||'', aName=g.teams?.away?.team?.name||'';
+      if(hId){ gameByTeam[hId]={...g,_tid:hId,_venueName:vn}; venueByTeam[hId]=vn; }
+      if(aId){ gameByTeam[aId]={...g,_tid:aId,_venueName:vn}; venueByTeam[aId]=vn; }
+      const hp=g.teams?.home?.probablePitcher, ap=g.teams?.away?.probablePitcher;
+      oppPMap[g.gamePk]={
+        home: hp?{...hp,teamId:hId,teamName:hName,venueName:vn}:null,
+        away: ap?{...ap,teamId:aId,teamName:aName,venueName:vn}:null,
+      };
+    }
+    log(`Indexed ${Object.keys(gameByTeam).length} teams across ${games.length} games`,'data');
+
+    // Weather helper (lazily cached)
+    async function wx(teamId){
+      const vn=venueByTeam[teamId]; if(!vn) return null;
+      return fetchWeather(vn,date);
+    }
+
+    // 3. Player loop
+    const hitters=[], pitchers=[], oppMap={};
+    log(`Processing ${roster.length} players…`,'info');
+    setProgress(0,roster.length);
+
+    for(let i=0;i<roster.length;i++){
+      const row=roster[i];
+      const lbl=row.name||`MLB#${row.mlbId}`;
+      setStatus(`Loading ${lbl} (${i+1}/${roster.length})…`,'loading');
+      log(`▶ ${lbl} [ID:${row.mlbId}]`,'info');
+
+      try{
+        const full=await fetchPlayer(row.mlbId,season);
+        if(!full){ log(`${lbl}: no data from MLB API`,'error'); hitters.push({_err:true,lbl,err:'No API data',mlbId:row.mlbId}); setProgress(i+1,roster.length); continue; }
+
+        log(`${lbl}: ${full.fullName} | pos:${full.primaryPosition?.abbreviation} | team:${full.currentTeam?.name}`,'data');
+
+        const apiPos=full.primaryPosition?.abbreviation||'';
+        const pos=row.position||apiPos;
+        const teamId=full.currentTeam?.id;
+        const team=full.currentTeam?.name||'';
+
+        const isPitcher=['P','SP','RP'].includes(apiPos.toUpperCase());
+
+        // Season stats
+        let stats={};
+        for(const sg of (full.stats||[])){
+          if(!isPitcher&&sg.group?.displayName==='hitting'&&sg.splits?.length){
+            stats=sg.splits[0].stat||{};
+            log(`${lbl} hitting: AVG:${stats.avg} HR:${stats.homeRuns} OPS:${stats.ops}`,'data');
+          } else if(isPitcher&&sg.group?.displayName==='pitching'&&sg.splits?.length){
+            stats=sg.splits[0].stat||{};
+            log(`${lbl} pitching: ERA:${stats.era} WHIP:${stats.whip} IP:${stats.inningsPitched}`,'data');
+          }
+        }
+        if(!Object.keys(stats).length) log(`${lbl}: no ${isPitcher?'pitching':'hitting'} stats found for ${season}`,'warn');
+
+        const game=teamId?gameByTeam[teamId]||null:null;
+        if(game) log(`${lbl}: game @ ${game._venueName}`,'data');
+        else     log(`${lbl}: no game today (teamId:${teamId})`,'warn');
+
+        // Probable SP check
+        let isSP=false;
+        if(game&&isPitcher){
+          const gp=oppPMap[game.gamePk];
+          if(gp){
+            const slot=game.teams?.home?.team?.id===teamId?gp.home:gp.away;
+            if(slot?.id===row.mlbId){ isSP=true; log(`${lbl}: probable starter ✓`,'ok'); }
+            else log(`${lbl}: not listed as probable starter`,'warn');
+          }
+        }
+
+        // Lineup check
+        let inLineup=null;
+        if(game&&!isPitcher){
+          const isHome=game.teams?.home?.team?.id===teamId;
+          const lu=isHome?game.lineups?.homePlayers:game.lineups?.awayPlayers;
+          if(lu?.length){
+            inLineup=lu.some(p=>p.id===row.mlbId||p.person?.id===row.mlbId);
+            log(`${lbl}: lineup → ${inLineup?'IN LINEUP ✓':'not in lineup'}`,(inLineup?'ok':'debug'));
+          } else log(`${lbl}: lineup not yet posted`,'debug');
+        }
+
+        const p={
+          fullName:full.fullName||lbl, mlbId:row.mlbId, notes:row.notes,
+          _pos:pos, _team:team, _teamId:teamId,
+          _stats:stats, _inLineup:inLineup, _isSP:isSP,
+        };
+
+        if(isPitcher) pitchers.push({player:p,game});
+        else          hitters.push({player:p,game});
+
+        // Collect opp starters for hitters
+        if(game&&!isPitcher){
+          const gp=oppPMap[game.gamePk];
+          if(gp){
+            const isHome=game.teams?.home?.team?.id===teamId;
+            const oppP=isHome?gp.away:gp.home;
+            if(oppP&&!oppMap[oppP.id]){ oppMap[oppP.id]={...oppP,_myTeam:team}; log(`Opp starter: ${oppP.fullName||oppP.id} (${oppP.teamName})`,'data'); }
+          }
+        }
+
+      }catch(e){
+        log(`${lbl}: EXCEPTION — ${e.message}`,'error');
+        console.error(e);
+        hitters.push({_err:true,lbl,err:e.message,mlbId:row.mlbId});
+      }
+      setProgress(i+1,roster.length);
+    }
+
+    // 4. Render hitters
+    setStatus('Rendering hitters…','loading');
+    let hHtml='', hCnt=0;
+    for(let i=0;i<hitters.length;i++){
+      const h2=hitters[i];
+      if(h2._err){ hHtml+=renderErr(h2.lbl||h2.mlbId,h2.err,i); continue; }
+      const {player,game}=h2;
+      const weather=await wx(player._teamId);
+      let opp=null;
+      if(game){
+        const gp=oppPMap[game.gamePk];
+        if(gp){
+          const isHome=game.teams?.home?.team?.id===player._teamId;
+          const oppP=isHome?gp.away:gp.home;
+          if(oppP){ const os=await fetchPitcherStats(oppP.id,season); opp={fullName:oppP.fullName||oppP.name,stats:os}; }
+        }
+      }
+      hHtml+=renderHitter(player,game,weather,opp,i); hCnt++;
+    }
+    document.getElementById('grid-hitters').innerHTML=hHtml||empty('🔍','NO HITTERS','No hitters found in roster');
+    document.getElementById('cnt-hitters').textContent=hCnt;
+
+    // 5. Render pitchers
+    setStatus('Rendering pitchers…','loading');
+    let pHtml='', pCnt=0;
+    for(let i=0;i<pitchers.length;i++){
+      const {player,game}=pitchers[i];
+      const weather=await wx(player._teamId);
+      pHtml+=renderPitcher(player,game,weather,i); pCnt++;
+    }
+    document.getElementById('grid-pitchers').innerHTML=pHtml||empty('💪','NO PITCHERS','No pitchers found in roster');
+    document.getElementById('cnt-pitchers').textContent=pCnt;
+
+    // 6. Render opp starters
+    setStatus('Fetching opp starter stats…','loading');
+    const oppList=Object.values(oppMap);
+    let oHtml='', oCnt=0;
+    for(let i=0;i<oppList.length;i++){
+      const p=oppList[i];
+      const stats=await fetchPitcherStats(p.id,season);
+      const weather=p.venueName?await fetchWeather(p.venueName,date):null;
+      oHtml+=renderOppStarter({...p,stats,fullName:p.fullName||p.name},weather,p._myTeam,i); oCnt++;
+    }
+    document.getElementById('grid-opp').innerHTML=oHtml||empty('🎯','NO OPP STARTERS','Hitters with games will show their opposing starter here');
+    document.getElementById('cnt-opp').textContent=oCnt;
+
+    // Done
+    document.getElementById('mainTabs').style.display='flex';
+    showTab('hitters');
+    setProgress(roster.length,roster.length);
+    setStatus(`Done — ${hCnt} hitters · ${pCnt} pitchers · ${oCnt} opp starters (${date})`,'ok');
+    log(`═══ Complete ✓ — ${hCnt}H ${pCnt}P ${oCnt}OPP ═══`,'ok');
+
+  }catch(e){
+    setStatus('Unexpected error: '+e.message,'error');
+    log('Fatal: '+e.message,'error');
+    console.error(e);
+  }finally{
+    btn.disabled=false; btn.textContent='⚡ ANALYZE';
+    setTimeout(()=>setProgress(0,0),2500);
+  }
+}
+
+// ================================================================
+//  INIT
+// ================================================================
+document.getElementById('gameDate').value=today();
+log('War Room ready ✓','ok');
+log(`Sheet URL: ${SHEET_CSV_URL.startsWith('YOUR_')?'⚠ NOT CONFIGURED — edit SHEET_CSV_URL in the script':'✓ configured'}`,
+    SHEET_CSV_URL.startsWith('YOUR_')?'warn':'ok');
+log('APIs: MLB Stats API · Open-Meteo · CORS proxies (4 fallbacks)','info');
+log('Click ANALYZE to begin.','info');
+</script>
+</body>
+</html>
